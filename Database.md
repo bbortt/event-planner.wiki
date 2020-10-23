@@ -37,4 +37,4 @@ the moment.
 ## Schema
 
 The following schema will be created using Flyway:
-![Database Schema](images/20201020_schema_event_planner.png?raw)
+![Database Schema](images/20201023_schema_diagram.png?raw)
