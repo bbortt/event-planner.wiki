@@ -1,5 +1,3 @@
-# Continuous Deployment
-
 > Changes in this repository will be deployed continuously when merged changes into `canary` or
 `release`. Deployment provider is Google Cloud Engine, Flex environment.
 

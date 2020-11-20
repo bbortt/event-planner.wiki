@@ -1,5 +1,3 @@
-# Database
-
 The application runs on PostgreSQL 13. You'll have to install and provide an instance by yourself.
 
 ## Connections

@@ -1,5 +1,3 @@
-# JHipster
-
 > https://www.jhipster.tech/
 
 ## The Why
