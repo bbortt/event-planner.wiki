@@ -99,6 +99,13 @@ env_variables:
   APPL_MAIL_USERNAME: ""
   APPL_MAIL_PASSWORD: ""
   APPL_MAIL_BASE_URL: ""
+readiness_check:
+  path: "/management/health"
+  app_start_timeout_sec: 30
+liveness_check:
+  path: "/management/health"
+  check_interval_sec: 5
+  initial_delay_sec: 30
 manual_scaling:
   instances: 1
 ```
