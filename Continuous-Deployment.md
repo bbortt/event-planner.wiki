@@ -1,10 +1,12 @@
+> ATTENTION: Migration to Circle CI is currently in progress!
+
 > Changes in this repository will be deployed continuously when merged changes into `canary` or
 `release`. Deployment provider is Google Cloud Engine, Flex environment.
 
 | Deployment | Access | Status |
 | :--------- | :----- | :----- |
-| release    | [planner.otf2021.ch](https://planner.otf2021.ch) | [![Travis CI / Release](https://travis-ci.com/bbortt/event-planner.svg?branch=master)](https://travis-ci.com/bbortt/event-planner) |
-| canary     | [canary.planner.otf2021.ch](https://canary.planner.otf2021.ch) | [![Travis CI / Canary](https://travis-ci.com/bbortt/event-planner.svg?branch=canary)](https://travis-ci.com/bbortt/event-planner) |
+| release    | [planner.otf2021.ch](https://planner.otf2021.ch) | [![CircleCI](https://img.shields.io/circleci/build/github/bbortt/event-planner/release)](https://app.circleci.com/pipelines/github/bbortt/event-planner?branch=release) |
+| canary     | [canary.planner.otf2021.ch](https://canary.planner.otf2021.ch) | [![CircleCI](https://img.shields.io/circleci/build/github/bbortt/event-planner/canary)](https://app.circleci.com/pipelines/github/bbortt/event-planner?branch=canary) |
 
 ## Tooling
 
@@ -63,7 +65,7 @@ Google App Engine. It contains the relevant login information. The file has been
 `openssl` library, using the following command:
 
 ```bash
-openssl enc -aes-256-cbc -base64 -k $YOUR_KEY -S $YOUR_SALT -iv $YOUR_IV -iter 10000 -in gae.tar.enc -out gae.tar
+openssl enc -aes-256-cbc -base64 -k $YOUR_KEY -S $YOUR_SALT -iv $YOUR_IV -iter 10000 -in gae.tar -out gae.tar.enc
 ```
 
 When deploying, the scripts add the flag `-d` for decryption.
