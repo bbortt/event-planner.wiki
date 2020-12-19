@@ -1,115 +1,141 @@
-> ATTENTION: Migration to Circle CI is currently in progress!
-
 > Changes in this repository will be deployed continuously when merged changes into `canary` or
-`release`. Deployment provider is Google Cloud Engine, Flex environment.
+`release`. Deployment provider is Google Cloud Platform (GCP), Cloud Run environment.
 
 | Deployment | Access | Status |
 | :--------- | :----- | :----- |
-| release    | [planner.otf2021.ch](https://planner.otf2021.ch) | [![CircleCI](https://img.shields.io/circleci/build/github/bbortt/event-planner/release)](https://app.circleci.com/pipelines/github/bbortt/event-planner?branch=release) |
-| canary     | [canary.planner.otf2021.ch](https://canary.planner.otf2021.ch) | [![CircleCI](https://img.shields.io/circleci/build/github/bbortt/event-planner/canary)](https://app.circleci.com/pipelines/github/bbortt/event-planner?branch=canary) |
+| `release`    | [planner.otf2021.ch](https://planner.otf2021.ch) | [![CircleCI](https://img.shields.io/circleci/build/github/bbortt/event-planner/release)](https://app.circleci.com/pipelines/github/bbortt/event-planner?branch=release) |
+| `canary`     | [canary.planner.otf2021.ch](https://canary.planner.otf2021.ch) | [![CircleCI](https://img.shields.io/circleci/build/github/bbortt/event-planner/canary)](https://app.circleci.com/pipelines/github/bbortt/event-planner?branch=canary) |
 
 ## Tooling
 
-We are currently using [Travis CI](https://travis-ci.com) for building and testing. It is pretty
-intuitive and offers the possibility to save configuration as code (see
-[`.travis.yml`](https://github.com/bbortt/event-planner/blob/canary/.travis.yml)). Another great
-benefit is the support for multiple environments with different dependency versions. That is why we
-run a so called main build on OpenJDK 11 and another "preview" build on OpenJDK 13. The main build
-runs the following stages:
+This project is currently using a combination of
+[GitHub Actions](https://github.com/features/actions) and [CircleCI](https://circleci.com/) for
+building and testing.
 
+It uses..
+
+### GitHub Actions
+
+.. for Unit-Testing on Pushes on every Branch.
+
+```bash
+$ # Test
+$ ./gradlew -Pprod --no-daemon -i test
 ```
-Dependency Check > Build > sonarcloud > Codecov Report
+
+.. for Integration-Testing and code analysis on Pull-Requests.
+
+```bash
+$ # Dependency Check > Build > sonarcloud > Codecov Report
+$ ./gradlew -Pprod --no-daemon -i ... dependencyUpdates check jacocoTestReport sonarqube
+$ bash <(curl -s https://codecov.io/bash)
 ```
 
-Whereas the preview build stops after `Build`. That is it for most of the branches and all pull
-requests.
+### CircleCI
 
-However, if the commit in build has been merged into `canary` or `release` Travis will also take
-care of the deployment, running `.travis/deploy_env.sh`.
+.. for the deployment onto GCP. This build triggers, as soon as any commit has been merged into
+`canary` or `release`.
+
+Its configuration is saved in
+[`.circleci/config.yml`](https://github.com/bbortt/event-planner/blob/canary/.circleci/config.yml).
 
 ### sonarcloud
 
-Static code analysis. Free for Open Source projects.
+.. for static code analysis.
 
 [>> to Project](https://sonarcloud.io/dashboard?id=bbortt_event-planner)
 
 ### Codecov
 
-Coverage analysis over time. Free for Open Source projects.
+.. for coverage analysis over time.
 
 [>> to Project](https://codecov.io/gh/bbortt/event-planner)
 
 ### Deployment Scripts
 
-The folder `.travis` contains multiple scripts. We use them in order to minimize lines of code in
-the `.travis.yml` configuration.
+The `.circleci` folder does also contain multiple scripts used in the deployment process. They save
+up some lines of code in the `.config.yml` configuration.
 
-`install_gcloud_sdk.sh`: Install the Google Cloud SDK into the build environment.
+`docker_push_gcr.sh`: Push the prebuilt Docker image to the Google Cloud Registry.
 
-`deploy_env.sh`: Deploy the application to any environment, given by parameters. Trigger
-subsequent scripts, see below.
-
-`docker_push_gcr.sh`: Push the prebuilt Docker image to the Google Cloud Repository.
-
-`gae_deploy_env.sh`: Deploy the pushed Docker image to Google App Services Flex. Eencrypted
- configuration saved in `app.yml`, see [reference](#app-yml-reference).
+`git_tag_and_push.sh`: Create a git tag `circle_[BUILD_NUMBER]` and push it onto GitHub.
 
 ## Secrets in Open Source code
 
-Travis offers the opportunity to save and provide secrets to your build environment. Because we
-can configure the branches allowed to decrypt the values this is pretty safe. As long as you
-trust Travis CI, of course.
+There are two types of secrets which we need to cover.
+1. Login Tokens
+2. Runtime Configuration
 
-That is why we bundled all secret files into one `gae.tar` file and encrypted it. "gae" stands for
-Google App Engine. It contains the relevant login information. The file has been encrypted via
-`openssl` library, using the following command:
+There are different approaches in use for both of them, a mixture between CircleCi environment
+variables (login tokens) and [SecretHub](https://secrethub.io/) (runtime configuration).
+
+### Login Tokens
+
+Login tokens are securely stored in CircleCI environment variables. CircleCI does also guarantee
+to strip out those secrets from any logs. These secrets include initial login information for
+SecretHub (deployment configuration), GCP (deployment) and GitHub (tagging).
+
+### SecretHub
+
+SecretHub is a secrets management platform which integrates great with both CircleCI and GCP,
+respectively Docker.
+
+As soon as the Cloud Run environment spins up, it does substitute the secrets template
+[`src/main/docker/secrets.env.tpl`](https://github.com/bbortt/event-planner/blob/canary/src/main/docker/secrets.env.tpl)
+with the current runtime environment (`$APPL_ENV`) set through GCP. SecretHub will look up the
+given values and inject them into the container as environment variables. Spring will pick them up
+through `application.yml` as normal.
+
+## Google Cloud Platform (GCP)
+### Cloud Run
+
+The application does run in a Cloud Run managed environment. It requires the following initial
+environment variables in order to boot:
+- name: `APPL_ENV`
+  value: `canary`
+- name: `SECRETHUB_IDENTITY_PROVIDER`
+  value: `gcp`
+- name: `SPRING_PROFILES_ACTIVE`
+  value: `prod,grants`
+
+> A non-default runtime service account is necessary! The container must be able to connect to
+SecretHub using keys according to [this documentation](https://secrethub.io/docs/start/deploy/gcp/).
+
+### Service Accounts
+#### CircleCI Deployment
+
+The deployment service account, let's name it `deployer`, must have the following permissions:
 
 ```bash
-openssl enc -aes-256-cbc -base64 -k $YOUR_KEY -S $YOUR_SALT -iv $YOUR_IV -iter 10000 -in gae.tar -out gae.tar.enc
+$ gcloud projects get-iam-policy $GCP_PROJECT_ID
+bindings:
+- members:
+  - serviceAccount:deployer@$GCP_PROJECT_ID.iam.gserviceaccount.com
+  role: roles/compute.storageAdmin
+- members:
+  - serviceAccount:deployer@$GCP_PROJECT_ID.iam.gserviceaccount.com
+  role: roles/iam.serviceAccountUser
+- members:
+  - serviceAccount:deployer@$GCP_PROJECT_ID.iam.gserviceaccount.com
+  role: roles/run.admin
+- members:
+  - serviceAccount:deployer@$GCP_PROJECT_ID.iam.gserviceaccount.com
+  role: roles/storage.admin
+version: 1
 ```
 
-When deploying, the scripts add the flag `-d` for decryption.
+The login key (in `.json` format) is part of the encrypted environment variables in CircleCI. See
+[Secrets in Open Source code](#secrets-in-open-source-code) for more information.
 
-## Google Cloud Configuration
-## Service Account
+#### Cloud Run Runtime
 
-The service account used to deploy from Travis CI must have the following permissions in your
-Google Cloud environment:
+The Cloud Run runtime service account, let's name it `runner`, must have the following permissions:
 
-![Service Account Permissions](images/gae_service_account_permissions.png?raw)
-
-The login key (in `.json` format) is part of the encrypted `gae.tar` and only decrypted and used at
-build time. See [Secrets in Open Source code](#secrets-in-open-source-code) for more information.
-
-### app-*.yml Reference
-
-This is a reference to rebuild the Google App Engine configuration (`app.yml`).
-
-```yaml
-env: flex
-runtime: custom
-env_variables:
-  SPRING_PROFILES_ACTIVE: "prod,grants"
-  APPL_JWT_SECURITY_KEY: ""
-  APPL_JDBC_URL: "jdbc:postgresql:///$YOUR_DATABASE?cloudSqlInstance=$YOUR_CLOUD_SQL_INSTANCE&socketFactory=com.google.cloud.sql.postgres.SocketFactory"
-  APPL_JDBC_USERNAME: ""
-  APPL_JDBC_PASSWORD: ""
-  APPL_FLYWAY_USER: ""
-  APPL_FLYWAY_PASSWORD: ""
-  APPL_MAIL_HOST: ""
-  APPL_MAIL_PORT: ""
-  APPL_MAIL_USERNAME: ""
-  APPL_MAIL_PASSWORD: ""
-  APPL_MAIL_BASE_URL: ""
-readiness_check:
-  path: "/management/health"
-  app_start_timeout_sec: 30
-liveness_check:
-  path: "/management/health"
-  check_interval_sec: 5
-  initial_delay_sec: 30
-manual_scaling:
-  instances: 1
+```bash
+$ gcloud projects get-iam-policy $GCP_PROJECT_ID
+bindings:
+- members:
+  - serviceAccount:runner@$GCP_PROJECT_ID.iam.gserviceaccount.com
+  role: roles/cloudsql.client
+version: 1
 ```
-
-Spring will pick up environment variables specified in any `application.yml` at runtime.
