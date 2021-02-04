@@ -3,8 +3,7 @@
 
 | Deployment | Access | Status |
 | :--------- | :----- | :----- |
-| `release`    | [planner.otf2021.ch](https://planner.otf2021.ch) | [![CircleCI](https://img.shields.io/circleci/build/github/bbortt/event-planner/release)](https://app.circleci.com/pipelines/github/bbortt/event-planner?branch=release) |
-| `canary`     | [canary.planner.otf2021.ch](https://canary.planner.otf2021.ch) | [![CircleCI](https://img.shields.io/circleci/build/github/bbortt/event-planner/canary)](https://app.circleci.com/pipelines/github/bbortt/event-planner?branch=canary) |
+| `canary`     | [planner.otf2021.ch](https://planner.otf2021.ch) | [![CircleCI](https://img.shields.io/circleci/build/github/bbortt/event-planner/canary)](https://app.circleci.com/pipelines/github/bbortt/event-planner?branch=canary) |
 
 ## Tooling
 
@@ -92,7 +91,7 @@ through `application.yml` as normal.
 The application does run in a Cloud Run managed environment. It requires the following initial
 environment variables in order to boot:
 - name: `APPL_ENV`
-  value: `canary`
+  value: Whatever environment you configured in SecretHub
 - name: `SECRETHUB_IDENTITY_PROVIDER`
   value: `gcp`
 - name: `SPRING_PROFILES_ACTIVE`

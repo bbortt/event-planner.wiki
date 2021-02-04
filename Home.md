@@ -6,4 +6,4 @@ Welcome to the event-planner wiki!
 [![codecov](https://codecov.io/gh/bbortt/event-planner/branch/canary/graph/badge.svg?token=NF44ZR04HH)](https://codecov.io/gh/bbortt/event-planner)
 [![License: Apache 2](https://img.shields.io/badge/License-Apache2-blue.svg)](https://github.com/bbortt/event-planner/blob/master/LICENSE)
 
-Here you'll find useful documentation, guidelines and insights.
+Here you'll find a useful documentation, guidelines and insights.
